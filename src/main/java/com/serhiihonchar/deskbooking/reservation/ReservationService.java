@@ -1,5 +1,6 @@
 package com.serhiihonchar.deskbooking.reservation;
 
+import com.serhiihonchar.deskbooking.common.dto.PageResponse;
 import com.serhiihonchar.deskbooking.common.exception.ConflictException;
 import com.serhiihonchar.deskbooking.common.exception.ResourceNotFoundException;
 import com.serhiihonchar.deskbooking.desk.Desk;
@@ -7,6 +8,9 @@ import com.serhiihonchar.deskbooking.desk.DeskRepository;
 import com.serhiihonchar.deskbooking.reservation.dto.CreateReservationRequest;
 import com.serhiihonchar.deskbooking.reservation.dto.ReservationResponse;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +59,33 @@ public class ReservationService {
                     exception
             );
         }
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ReservationResponse> getUserReservations(
+            String userId,
+            ReservationStatus status,
+            int page,
+            int size
+    ) {
+        String normalizedUserId = normalizeUserId(userId);
+
+        PageRequest pageRequest = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "bookingDate")
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt"))
+        );
+
+        Page<Reservation> reservations = reservationRepository.findUserReservations(
+                normalizedUserId,
+                status,
+                pageRequest
+        );
+
+        Page<ReservationResponse> responsePage = reservations.map(ReservationResponse::from);
+
+        return PageResponse.from(responsePage);
     }
 
     private String normalizeUserId(String userId) {
