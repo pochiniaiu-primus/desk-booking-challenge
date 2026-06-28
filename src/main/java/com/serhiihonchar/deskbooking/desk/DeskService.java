@@ -8,9 +8,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.serhiihonchar.deskbooking.common.exception.ResourceNotFoundException;
 
 import java.time.LocalDate;
 import java.util.Set;
+
 
 @Service
 public class DeskService {
@@ -44,6 +46,13 @@ public class DeskService {
         Page<DeskResponse> responsePage = desks.map(DeskResponse::from);
 
         return PageResponse.from(responsePage);
+    }
+
+    @Transactional(readOnly = true)
+    public DeskResponse getDeskById(Long id) {
+        return deskRepository.findByIdWithDetails(id)
+                .map(DeskResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException("Desk", id));
     }
 
     private Page<Desk> searchWithoutFeatureFilter(
