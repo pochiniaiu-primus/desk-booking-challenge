@@ -11,12 +11,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "reservations")
@@ -40,11 +38,11 @@ public class Reservation {
     @Column(name = "status", nullable = false, length = 20)
     private ReservationStatus status = ReservationStatus.ACTIVE;
 
-    @Column(name = "created_at", nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    private OffsetDateTime createdAt;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
 
-    @Column(name = "cancelled_at", columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    private OffsetDateTime cancelledAt;
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
 
     protected Reservation() {
         // Required by JPA.
@@ -55,17 +53,7 @@ public class Reservation {
         this.userId = userId;
         this.bookingDate = bookingDate;
         this.status = ReservationStatus.ACTIVE;
-    }
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) {
-            createdAt = OffsetDateTime.now(ZoneOffset.UTC);
-        }
-
-        if (status == null) {
-            status = ReservationStatus.ACTIVE;
-        }
+        this.createdAt = Instant.now();
     }
 
     public Long getId() {
@@ -88,11 +76,11 @@ public class Reservation {
         return status;
     }
 
-    public OffsetDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public OffsetDateTime getCancelledAt() {
+    public Instant getCancelledAt() {
         return cancelledAt;
     }
 
@@ -100,24 +88,8 @@ public class Reservation {
         return status == ReservationStatus.ACTIVE;
     }
 
-    public boolean isCancelled() {
-        return status == ReservationStatus.CANCELLED;
-    }
-
-    public void setDesk(Desk desk) {
-        this.desk = desk;
-    }
-
-    public void setUserId(String userId) {
-        this.userId = userId;
-    }
-
-    public void setBookingDate(LocalDate bookingDate) {
-        this.bookingDate = bookingDate;
-    }
-
     public void cancel() {
         this.status = ReservationStatus.CANCELLED;
-        this.cancelledAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.cancelledAt = Instant.now();
     }
 }
