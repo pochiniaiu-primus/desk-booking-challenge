@@ -14,6 +14,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 @Service
 public class ReservationService {
 
@@ -98,9 +100,7 @@ public class ReservationService {
                 )
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation", reservationId));
 
-        if (!reservation.isActive()) {
-            throw new ConflictException("Reservation is already cancelled.");
-        }
+        ensureReservationCanBeCancelled(reservation);
 
         reservation.cancel();
 
@@ -108,6 +108,10 @@ public class ReservationService {
     }
 
     private String normalizeUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("User id must not be blank.");
+        }
+
         return userId.trim();
     }
 
@@ -144,6 +148,19 @@ public class ReservationService {
 
         if (userAlreadyHasReservation) {
             throw new ConflictException("User already has an active reservation for this date.");
+        }
+    }
+
+    private void ensureReservationCanBeCancelled(Reservation reservation) {
+        if (!reservation.isActive()) {
+            throw new ConflictException("Reservation is already cancelled.");
+        }
+
+        // Business rule from US-005:
+        // past reservations must not be changed anymore.
+        // Today is still allowed because the reservation is not in the past yet.
+        if (reservation.getBookingDate().isBefore(LocalDate.now())) {
+            throw new ConflictException("Past reservations cannot be cancelled.");
         }
     }
 }

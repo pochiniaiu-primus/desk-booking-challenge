@@ -156,6 +156,7 @@ public class ReservationController {
                     Cancels one active reservation that belongs to the current user.
                     The reservation is not deleted from the database.
                     Its status is changed from ACTIVE to CANCELLED and cancelledAt is set.
+                    Past reservations cannot be cancelled.
                     """
     )
     @ApiResponses({
@@ -176,7 +177,7 @@ public class ReservationController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "Reservation already cancelled",
+                    description = "Reservation cannot be cancelled",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))
             )
     })

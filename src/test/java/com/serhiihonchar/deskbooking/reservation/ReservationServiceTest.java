@@ -6,20 +6,20 @@ import com.serhiihonchar.deskbooking.common.exception.ResourceNotFoundException;
 import com.serhiihonchar.deskbooking.desk.Desk;
 import com.serhiihonchar.deskbooking.desk.DeskFeature;
 import com.serhiihonchar.deskbooking.desk.DeskRepository;
+import com.serhiihonchar.deskbooking.location.Location;
 import com.serhiihonchar.deskbooking.reservation.dto.CreateReservationRequest;
 import com.serhiihonchar.deskbooking.reservation.dto.ReservationResponse;
-import com.serhiihonchar.deskbooking.location.Location;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -216,8 +216,8 @@ class ReservationServiceTest {
         );
 
         assertThat(response.content()).hasSize(1);
-        assertThat(response.content().getFirst().userId()).isEqualTo("serhii");
-        assertThat(response.content().getFirst().status()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(response.content().get(0).userId()).isEqualTo("serhii");
+        assertThat(response.content().get(0).status()).isEqualTo(ReservationStatus.ACTIVE);
         assertThat(response.page()).isZero();
         assertThat(response.size()).isEqualTo(20);
         assertThat(response.totalElements()).isEqualTo(1);
@@ -265,12 +265,31 @@ class ReservationServiceTest {
                 .hasMessage("Reservation is already cancelled.");
     }
 
+    @Test
+    void cancelReservation_throwsConflict_whenReservationIsInPast() {
+        Reservation reservation = createReservation(LocalDate.now().minusDays(1));
+
+        when(reservationRepository.findByIdAndUserIdWithDetails(4L, "serhii"))
+                .thenReturn(Optional.of(reservation));
+
+        assertThatThrownBy(() -> reservationService.cancelReservation("serhii", 4L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Past reservations cannot be cancelled.");
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(reservation.getCancelledAt()).isNull();
+    }
+
     private Reservation createReservation() {
+        return createReservation(LocalDate.now().plusDays(7));
+    }
+
+    private Reservation createReservation(LocalDate bookingDate) {
         Desk desk = createDesk();
         Reservation reservation = new Reservation(
                 desk,
                 "serhii",
-                LocalDate.now().plusDays(7)
+                bookingDate
         );
 
         ReflectionTestUtils.setField(reservation, "id", 4L);
