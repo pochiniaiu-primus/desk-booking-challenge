@@ -18,6 +18,8 @@ import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.hibernate.annotations.BatchSize;
+
 @Entity
 @Table(name = "desks")
 public class Desk {
@@ -42,7 +44,17 @@ public class Desk {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    // Batch fetching avoids one SELECT per desk when mapping a page of desks to DTOs.
+    // We do not use JOIN FETCH for this collection because the search endpoint is paginated.
+    // Location is fetched with JOIN FETCH (in the repository query) because it is a
+    // to-one association and does not multiply result rows or break SQL-level pagination.
+    // Features use batch fetching instead of JOIN FETCH because this is a collection:
+    // a JOIN FETCH on a collection combined with pagination would force Hibernate to
+    // paginate in memory (warning HHH90003004) instead of using SQL LIMIT/OFFSET.
+    // @BatchSize collects all desk IDs from the current page and loads their features
+    // in a single IN-clause query, keeping pagination at the SQL level.
     @ElementCollection(fetch = FetchType.LAZY)
+    @BatchSize(size = 50)
     @CollectionTable(
             name = "desk_features",
             joinColumns = @JoinColumn(name = "desk_id")

@@ -16,6 +16,9 @@ public interface DeskRepository extends JpaRepository<Desk, Long> {
      * Finds active desks that are not blocked by an ACTIVE reservation
      * on the requested booking date.
      *
+     * The location is fetched together with the desk because it is a to-one association
+     * and does not break SQL-level pagination.
+     *
      * Cancelled reservations are intentionally ignored because they
      * should not block future desk availability.
      */
@@ -23,6 +26,7 @@ public interface DeskRepository extends JpaRepository<Desk, Long> {
             value = """
                     SELECT d
                     FROM Desk d
+                    JOIN FETCH d.location
                     WHERE d.active = true
                       AND (:locationId IS NULL OR d.location.id = :locationId)
                       AND NOT EXISTS (
@@ -66,6 +70,7 @@ public interface DeskRepository extends JpaRepository<Desk, Long> {
             value = """
                     SELECT d
                     FROM Desk d
+                    JOIN FETCH d.location
                     WHERE d.active = true
                       AND (:locationId IS NULL OR d.location.id = :locationId)
                       AND NOT EXISTS (
