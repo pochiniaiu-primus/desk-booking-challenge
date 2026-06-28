@@ -88,6 +88,25 @@ public class ReservationService {
         return PageResponse.from(responsePage);
     }
 
+    @Transactional
+    public ReservationResponse cancelReservation(String userId, Long reservationId) {
+        String normalizedUserId = normalizeUserId(userId);
+
+        Reservation reservation = reservationRepository.findByIdAndUserIdWithDetails(
+                        reservationId,
+                        normalizedUserId
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation", reservationId));
+
+        if (!reservation.isActive()) {
+            throw new ConflictException("Reservation is already cancelled.");
+        }
+
+        reservation.cancel();
+
+        return ReservationResponse.from(reservation);
+    }
+
     private String normalizeUserId(String userId) {
         return userId.trim();
     }

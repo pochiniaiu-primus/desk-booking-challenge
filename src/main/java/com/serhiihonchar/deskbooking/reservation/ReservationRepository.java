@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
@@ -24,8 +25,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     /**
      * Finds reservations that belong to one user.
+     *
      * Desk and location are fetched together with the reservation because they are
      * to-one associations and do not break SQL-level pagination.
+     *
      * Desk features are intentionally not JOIN FETCHED here because they are a collection.
      * They are loaded efficiently through @BatchSize on Desk.features during DTO mapping.
      */
@@ -49,5 +52,25 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             @Param("userId") String userId,
             @Param("status") ReservationStatus status,
             Pageable pageable
+    );
+
+    /**
+     * Loads one reservation owned by a user with all data required for the response.
+     *
+     * Fetching the features collection is safe here because this query loads only one
+     * reservation and does not use pagination.
+     */
+    @Query("""
+            SELECT DISTINCT r
+            FROM Reservation r
+            JOIN FETCH r.desk d
+            JOIN FETCH d.location
+            LEFT JOIN FETCH d.features
+            WHERE r.id = :id
+              AND r.userId = :userId
+            """)
+    Optional<Reservation> findByIdAndUserIdWithDetails(
+            @Param("id") Long id,
+            @Param("userId") String userId
     );
 }
