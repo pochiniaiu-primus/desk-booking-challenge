@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: desk_booking_postgres
+    environment:
+      POSTGRES_DB: desk_booking
+      POSTGRES_USER: desk_booking_user
+      POSTGRES_PASSWORD: desk_booking_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - desk_booking_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U desk_booking_user -d desk_booking"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  desk_booking_postgres_data:
