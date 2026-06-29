@@ -548,8 +548,6 @@ review; every decision was understood, verified and committed deliberately.
 
 ### Tools used
 
-### Tools used
-
 * **ChatGPT (OpenAI)** — used as the main AI assistant throughout the project:
 to break the challenge down into an incremental commit-by-commit plan, discuss architecture and data modeling, review implementation details, reason about SQL queries and fetch plans, refine README wording and validate design decisions.
 
